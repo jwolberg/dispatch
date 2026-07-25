@@ -1,16 +1,15 @@
 ---
 id: 42
 title: "Handoff delivers a GitHub issue URL to import, not a TerMinal inbox envelope"
-status: in-progress
+status: closed
 priority: medium
 horizon: now
 hitl: false
 type: feature
 source: manual — the TerMinal inbox watcher does not drain (verified 2026-07-22)
 created: 2026-07-22
-updated: 2026-07-22
-prs:
-  - "https://github.com/jwolberg/dispatch/pull/65"
+updated: 2026-07-25
+prs: []
 refs:
   - "server/lib/handoff.ts"
   - "server/routes/tickets.ts"

@@ -1,16 +1,15 @@
 ---
 id: 43
 title: "Sync the in-app pipeline diagram + hero PNG with the docs copy"
-status: in-progress
+status: closed
 priority: low
 horizon: now
 hitl: false
 type: docs
 source: manual — drift found after #40/#42 edited only the docs copy
 created: 2026-07-22
-updated: 2026-07-22
-prs:
-  - "https://github.com/jwolberg/dispatch/pull/66"
+updated: 2026-07-25
+prs: []
 refs:
   - "web/public/pipeline.html"
   - "docs/pipeline-architecture-diagram.html"
