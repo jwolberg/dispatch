@@ -8,7 +8,7 @@ hitl: true
 type: chore
 source: "session-end SES-0003; observed 2026-07-10"
 created: 2026-07-10
-updated: 2026-07-10
+updated: 2026-07-25
 prs: []
 refs:
   - "server/routes/repos.ts"
@@ -16,7 +16,8 @@ refs:
   - "ADR-0006 [2]"
   - "#4"
   - "#25"
-depends_on: [4]
+  - "https://github.com/jwolberg/situation/actions/runs/30161928437"
+depends_on: [4, 45]
 acceptance:
   - "An operator clicks 'Set up automation' on jwolberg/situation's repo card and the flow completes with no shell step — this is #4's AC 12, which has never been exercised against a real repo"
   - "situation's .github/workflows/claude.yml no longer references secrets.GH_PAT and carries no `gh pr create` post-step"
@@ -64,6 +65,43 @@ ticket removes it by hand and says so.
 real `claude-code-action` afterwards if you want to see the loop close end to end:
 file an `@claude` issue, watch Claude push a branch, and watch Dispatch's poller open
 the pull request — the first time that whole path runs unassisted.
+
+## Update 2026-07-25 — the predicted failure happened
+
+The `GH_PAT` this ticket calls "a live credential with a blast radius" is now a
+*dead* one, and it took a real build down.
+[Run 30161928437](https://github.com/jwolberg/situation/actions/runs/30161928437):
+Dispatch filed issue #36 on `situation`, `claude-code-action` started, and died in
+18 seconds:
+
+```
+Using provided GITHUB_TOKEN for authentication
+Checking permissions for actor: dispatch-jay-prod[bot]
+GET /users/dispatch-jay-prod%5Bbot%5D - 401
+##[error]Action failed with error: Bad credentials
+```
+
+A 401, not a 403 — the PAT (written 2026-06-12) is expired or revoked, not
+under-scoped. The failure is at the actor permission check, so Claude never ran.
+Note `allowed_bots` passed; the #29 fix is in place there.
+
+Two things this ticket did not know:
+
+- **AC 1 is currently unreachable.** "An operator clicks 'Set up automation' on
+  situation's repo card" cannot happen: that button renders only inside
+  `{noAutomation && ...}` (`RepoCard.tsx:85`), and `situation` has a `claude.yml`,
+  so `automation_detected` is truthy and the card shows no button. Filed as **#45**,
+  now a `depends_on`. Until it lands, the browser proof of #4 AC 12 has to be a
+  direct `POST /api/repos/:id/setup` call rather than a click.
+- **The "decide which" question is answered.** This ticket left open whether the
+  route should delete `GH_PAT` or whether this ticket removes it by hand. Filed as
+  **#44**: the route should delete it, for the same reason it already deletes
+  `ANTHROPIC_API_KEY`. #44 also caught the other half of that drift — the shell
+  installer never commits `review.yml`, so a shell-onboarded repo has no review gate.
+
+`situation` is also missing `review.yml` and all four `ci-*` skills; its
+`.claude/skills/` still holds the un-namespaced `plan`/`implement`/`review` set that
+#28 introduced the `ci-` prefix to avoid colliding with.
 
 ## Watch for
 
