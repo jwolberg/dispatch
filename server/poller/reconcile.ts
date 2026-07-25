@@ -84,6 +84,37 @@ export function deriveColumn(
   return "Queued";
 }
 
+/**
+ * Keep only the runs that could plausibly belong to this issue (#46).
+ *
+ * `getWorkflowRuns` filters by branch and nothing else, and before a PR exists
+ * the branch is the repo's **default** one — which accumulates every
+ * issue-triggered run the repo has ever had. One stale failure there pinned every
+ * new card on the repo to `Blocked`: observed on `jwolberg/situation` #39, filed
+ * 15:47:54 and Blocked by 15:48:00, its own run `in_progress` at 15:47:56 while an
+ * unrelated failure from 14:35:25 outranked it.
+ *
+ * A run created before the issue existed cannot be about that issue. That is the
+ * whole rule — no title or branch matching, so nothing here infers a format.
+ *
+ * Deliberately **not** a fix to `deriveColumn`'s precedence: a failure outranking
+ * an in-flight run is correct when the failure is *this ticket's* (see the
+ * "outranks Building" test). The bug was the input, not the rules.
+ *
+ * Fails open. An unparseable issue timestamp returns the list untouched — today's
+ * behavior — rather than emptying it and pinning every card to `Queued`. A run
+ * with no parseable timestamp of its own is kept for the same reason: absence of
+ * proof that it is stale is not proof that it is.
+ */
+export function runsForIssue(runs: Run[], issueCreatedAt: string): Run[] {
+  const filedAt = Date.parse(issueCreatedAt);
+  if (Number.isNaN(filedAt)) return runs;
+  return runs.filter((r) => {
+    const startedAt = Date.parse(r.createdAt);
+    return Number.isNaN(startedAt) || startedAt >= filedAt;
+  });
+}
+
 function pickProgressComment(issue: Issue): StatusPayload["progressComment"] {
   const byClaude = [...issue.comments].reverse().find((c) => /claude/i.test(c.author ?? ""));
   const withCheckboxes = [...issue.comments].reverse().find((c) => /- \[[ xX]\]/.test(c.body));
@@ -247,7 +278,10 @@ export async function reconcileTicket(ticket: TicketRow): Promise<StatusPayload 
   const runsRef = shipped
     ? repo.default_branch ?? "HEAD"
     : prRef?.headBranch ?? repo.default_branch ?? "HEAD";
-  const runs = await provider.getWorkflowRuns(ref, runsRef);
+  // Drop runs that predate the issue (#46). On a PR head branch this is a no-op
+  // — those runs are the ticket's by construction — but on the default branch it
+  // is what stops another ticket's old failure reading as this one's.
+  const runs = runsForIssue(await provider.getWorkflowRuns(ref, runsRef), issue.createdAt);
 
   const payload: StatusPayload = {
     column: deriveColumn(issue.state, pr, runs),

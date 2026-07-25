@@ -237,6 +237,7 @@ export class GitLabProvider implements GitProvider {
           url: null,
         })),
       url: issue.web_url,
+      createdAt: issue.created_at,
     };
   }
 

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { deriveColumn, reconcileTicket } from "./reconcile.js";
+import { deriveColumn, reconcileTicket, runsForIssue } from "./reconcile.js";
 import { resetDb } from "../test/helpers.js";
 import { insertRepo } from "../db/repos.js";
 import { createTicket, getTicket } from "../db/tickets.js";
@@ -106,6 +106,66 @@ describe("deriveColumn", () => {
       );
     });
   });
+});
+
+// #46 — the precedence above is right, but it was being fed the wrong runs.
+// Pre-PR, `runsRef` is the DEFAULT branch, which accumulates every
+// issue-triggered run the repo has ever had. One stale failure there pinned
+// every new card on the repo to Blocked. Observed in production on
+// jwolberg/situation #39: filed 15:47:54, Blocked at 15:48:00, with its own run
+// in_progress at 15:47:56 and an unrelated failure from 14:35:25 in the list.
+//
+// A run created before the issue existed cannot be about that issue. The fix is
+// to deriveColumn's INPUT — the precedence rules are unchanged.
+describe("runsForIssue", () => {
+  function runAt(state: RunState, createdAt: string, id = createdAt): Run {
+    return { id, name: "Claude Code", event: "issues", title: null, state, url: null, createdAt };
+  }
+
+  const ISSUE_CREATED = "2026-07-25T15:47:54Z";
+
+  it("drops a run that predates the issue", () => {
+    const stale = runAt("failure", "2026-07-25T14:35:25Z");
+    const live = runAt("in_progress", "2026-07-25T15:47:56Z");
+    expect(runsForIssue([live, stale], ISSUE_CREATED)).toEqual([live]);
+  });
+
+  it("keeps a run created at the same instant as the issue", () => {
+    const sameInstant = runAt("in_progress", ISSUE_CREATED);
+    expect(runsForIssue([sameInstant], ISSUE_CREATED)).toEqual([sameInstant]);
+  });
+
+  it("is the difference between Blocked and Building on the real #39 data", () => {
+    const runs = [
+      runAt("in_progress", "2026-07-25T15:47:56Z"),
+      runAt("success", "2026-07-25T15:01:56Z"),
+      runAt("failure", "2026-07-25T14:35:25Z"),
+    ];
+    // What production actually did — the stale failure outranks the live run.
+    expect(deriveColumn("open", null, runs)).toBe("Blocked");
+    // What it should do once the list only holds this issue's own runs.
+    expect(deriveColumn("open", null, runsForIssue(runs, ISSUE_CREATED))).toBe("Building");
+  });
+
+  it("still blocks on a genuine failure of the issue's own run", () => {
+    // Issue #36 was filed 14:35:22 and its run failed at 14:35:25 — that failure
+    // is this ticket's, and the card must stay Blocked.
+    const own = runAt("failure", "2026-07-25T14:35:25Z");
+    const kept = runsForIssue([own], "2026-07-25T14:35:22Z");
+    expect(kept).toEqual([own]);
+    expect(deriveColumn("open", null, kept)).toBe("Blocked");
+  });
+
+  it("fails open on an unparseable or missing timestamp rather than emptying the list", () => {
+    const runs = [runAt("failure", "2026-07-25T14:35:25Z")];
+    expect(runsForIssue(runs, "")).toEqual(runs);
+    expect(runsForIssue(runs, "not-a-date")).toEqual(runs);
+  });
+
+  it("keeps a run whose own createdAt is unparseable — absence of proof is not proof", () => {
+    const undated = runAt("in_progress", "");
+    expect(runsForIssue([undated], ISSUE_CREATED)).toEqual([undated]);
+  });
 
   describe("Merged and Deployed (T2-3)", () => {
     // The runs deriveColumn sees on the merged/closed branch are the
@@ -178,6 +238,7 @@ describe("reconcileTicket — revert PR tracking", () => {
         labels: [],
         comments: [],
         url: "https://example.test/i/1",
+        createdAt: "2026-07-25T00:00:00Z",
       }),
       findLinkedPR: async (): Promise<PRRef | null> => ({
         number: 7,
@@ -225,6 +286,7 @@ describe("reconcileTicket — revert PR tracking", () => {
           state: "open",
           labels: [],
           comments: [],
+          createdAt: "2026-07-25T00:00:00Z",
           url: "https://example.test/i/1",
         }),
         findRevertPR,
@@ -267,6 +329,7 @@ describe("reconcileTicket — opens the PR for Claude's branch (#4)", () => {
     labels: ["dispatch"],
     comments: [],
     url: "https://example.test/i/1",
+    createdAt: "2026-07-25T00:00:00Z",
   };
 
   function seed(): number {

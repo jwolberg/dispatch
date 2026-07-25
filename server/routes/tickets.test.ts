@@ -99,6 +99,7 @@ function fakeProvider(mergedAfter = true): GitProvider {
       labels: [],
       comments: [],
       url: "https://example.test/i/1",
+      createdAt: "2026-07-25T00:00:00Z",
     }),
     findLinkedPR: async (): Promise<PRRef | null> => ({
       number: 7,
