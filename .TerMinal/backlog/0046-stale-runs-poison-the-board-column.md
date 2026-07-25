@@ -9,7 +9,8 @@ type: bug
 source: observed in production on jwolberg/situation issue #39, 2026-07-25
 created: 2026-07-25
 updated: 2026-07-25
-prs: []
+prs:
+  - "https://github.com/jwolberg/dispatch/pull/69"
 refs:
   - "server/poller/reconcile.ts"
   - "server/providers/github.ts"
