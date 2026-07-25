@@ -148,6 +148,27 @@ this itself; that is #44.
 
 The same failure that opened this ticket now runs clean end to end.
 
+### The whole path ran unassisted
+
+This ticket's "Action needed" asked for exactly this and had never been observed:
+*"file an `@claude` issue, watch Claude push a branch, and watch Dispatch's poller
+open the pull request — the first time that whole path runs unassisted."* It ran.
+
+1. Dispatch filed issue #36 as `dispatch-jay-prod[bot]`.
+2. `@claude` triggered the workflow; `allowed_bots` accepted the App bot.
+3. Claude implemented the change and pushed `claude/issue-36-20260725-1502` under
+   the repo's own `github.token` — no `GH_PAT`, no `gh pr create` post-step.
+4. **Dispatch's poller opened [PR #38](https://github.com/jwolberg/situation/pull/38),
+   authored by `app/dispatch-jay-prod`** — the App installation token, per
+   ADR-0006 [2].
+5. `on: pull_request` CI triggered on that PR and **passed** in 35s
+   ([run 30162881646](https://github.com/jwolberg/situation/actions/runs/30162881646)).
+
+Step 5 is the load-bearing one: it confirms ADR-0006 [8] on a repo other than the
+one it was observed on — an App-authored PR triggers CI without an approval gate,
+which is the entire reason `GH_PAT` could be deleted rather than replaced. The arm
+holds.
+
 Caveat on the token: it came from the keychain entry `DEPLOY.md` §2 documents
 (`dispatch-CLAUDE_CODE_OAUTH_TOKEN`), which may be the same vintage as the one it
 replaced (both 2026-06-12). If the next build fails on *Claude* auth rather than

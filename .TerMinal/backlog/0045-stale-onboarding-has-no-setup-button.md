@@ -25,6 +25,9 @@ agent_scope: repo
 agent_kind: classic
 ---
 
+Filed by PR #67 (backlog only — that PR does **not** implement this ticket, so it
+is deliberately absent from `prs:`).
+
 ## Description
 
 `RepoCard.tsx:30` computes `noAutomation = repo.automation_detected === 0`, and the

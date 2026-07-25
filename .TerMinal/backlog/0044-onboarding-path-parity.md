@@ -26,6 +26,9 @@ agent_scope: repo
 agent_kind: classic
 ---
 
+Filed by PR #67 (backlog only — that PR does **not** implement this ticket, so it
+is deliberately absent from `prs:`).
+
 ## Description
 
 There are two onboarding paths and they have drifted apart. Neither is a superset
