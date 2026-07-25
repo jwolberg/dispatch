@@ -8,9 +8,8 @@ hitl: false
 type: bug
 source: T1-6 verification
 created: 2026-07-09
-updated: 2026-07-13
-prs:
-  - "https://github.com/jwolberg/dispatch/pull/53"
+updated: 2026-07-25
+prs: []
 refs:
   - "T1-6"
 depends_on: []
