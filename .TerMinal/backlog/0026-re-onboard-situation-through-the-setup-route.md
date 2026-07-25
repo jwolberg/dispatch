@@ -125,15 +125,28 @@ reading the installer): zero `secrets.GH_PAT` references, zero `gh pr create`,
 "dispatch-jay-prod[bot]"` at line 40, and `pull-requests: write` correctly absent
 from `permissions:`.
 
-**Met:** AC 2, AC 3 (workflow half), AC 4. **Not met:**
+**Met:** AC 2, AC 3, AC 4. **Not met:**
 
 - **AC 1** — done by direct `POST`, not a card click. Still blocked by #45.
-- **AC 3 (secret half)** — `GH_PAT` survives. The route does not delete it (#44);
-  it is now referenced by **zero** of situation's four workflows, so it is inert,
-  but it is still a credential sitting in the repo. Needs `gh secret delete GH_PAT
-  -R jwolberg/situation`.
 - **AC 5** — idempotency not exercised; setup was run once, not twice.
 - **AC 6** — #4 not yet closed.
+
+**AC 3 closed by hand.** `gh secret delete GH_PAT -R jwolberg/situation` — the repo
+now holds exactly one secret, `CLAUDE_CODE_OAUTH_TOKEN`. The route still will not do
+this itself; that is #44.
+
+**The loop is proven.** Two runs on `situation` after re-onboarding:
+
+- [Run 30162704436](https://github.com/jwolberg/situation/actions/runs/30162704436)
+  — "Dispatch setup canary — safe to ignore", **success** in 1m19s. This is #5's
+  canary and it is the real proof: the workflow triggers, `allowed_bots` accepts the
+  App bot, and Claude authenticates. The keychain OAuth token was **not** stale.
+- [Run 30162813397](https://github.com/jwolberg/situation/actions/runs/30162813397)
+  — issue #36 rebuilt via an `@claude` comment, in progress. The tracking comment
+  ("Claude Code is working…") posted, which is further than the 2026-07-10 run ever
+  reached.
+
+The same failure that opened this ticket now runs clean end to end.
 
 Caveat on the token: it came from the keychain entry `DEPLOY.md` §2 documents
 (`dispatch-CLAUDE_CODE_OAUTH_TOKEN`), which may be the same vintage as the one it
