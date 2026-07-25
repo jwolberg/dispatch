@@ -68,6 +68,14 @@ export interface Issue {
   labels: string[];
   comments: IssueComment[];
   url: string;
+  /**
+   * When the issue was filed, per the provider. The poller uses it to drop
+   * workflow runs that predate the issue and therefore cannot belong to it
+   * (#46, `runsForIssue`). Read from the provider rather than the ticket row on
+   * purpose: a ticket re-imported after a DB wipe (CLAUDE.md §9) carries the
+   * import time, which would wrongly filter out relevant runs.
+   */
+  createdAt: string;
 }
 
 export interface PRRef {

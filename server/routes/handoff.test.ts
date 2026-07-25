@@ -34,6 +34,7 @@ function fakeProvider(): GitProvider {
       labels: [],
       comments: issueComments,
       url: "https://example.test/i/42",
+      createdAt: "2026-07-25T00:00:00Z",
     }),
     postComment,
     getRateLimit: async () => ({ limit: null, remaining: null, reset: null }),

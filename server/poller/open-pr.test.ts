@@ -39,6 +39,7 @@ const OPEN_ISSUE: Issue = {
   labels: ["dispatch"],
   comments: [],
   url: "https://github.com/o/r/issues/7",
+  createdAt: "2026-07-25T00:00:00Z",
 };
 
 function provider(branches: BranchRef[], identities: Record<string, CommitIdentity>) {

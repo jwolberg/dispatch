@@ -398,6 +398,7 @@ export class GitHubProvider implements GitProvider {
         url: c.html_url,
       })),
       url: data.html_url,
+      createdAt: data.created_at,
     };
   }
 
