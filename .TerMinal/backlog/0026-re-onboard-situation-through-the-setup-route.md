@@ -1,7 +1,7 @@
 ---
 id: 26
 title: "Re-onboard jwolberg/situation through POST /setup — proves #4 AC 12 and removes a live GH_PAT"
-status: open
+status: in-progress
 priority: high
 horizon: now
 hitl: true
@@ -102,6 +102,47 @@ Two things this ticket did not know:
 `situation` is also missing `review.yml` and all four `ci-*` skills; its
 `.claude/skills/` still holds the un-namespaced `plan`/`implement`/`review` set that
 #28 introduced the `ci-` prefix to avoid colliding with.
+
+## Update 2026-07-25 (later) — re-onboarded, 4 of 6 ACs met
+
+Ran `POST /api/repos/5/setup` against production
+(`https://dispatch-4mq3uiar6q-uc.a.run.app`) with `mode: "oauth"`. Six files
+committed, `ci.yml` correctly skipped as `createOnly` against the repo's existing
+one:
+
+| File | committed |
+|---|---|
+| `.github/workflows/claude.yml` | [`df6c634`](https://github.com/jwolberg/situation/commit/df6c6340082ca3ca18ac0354f129455878336d8d) |
+| `.github/workflows/review.yml` | [`d9ba5c1`](https://github.com/jwolberg/situation/commit/d9ba5c1aa4783adb6ca22b8c3d61248ed262ce99) |
+| `.github/workflows/ci.yml` | false — `createOnly`, repo already had one |
+| `.claude/skills/ci-{plan,implement,debug,review}/SKILL.md` | all true |
+
+`secrets.set: ["CLAUDE_CODE_OAUTH_TOKEN"]`, `secrets.deleted: []`.
+
+Verified by parsing the committed file from the GitHub API (AC 4's bar — not by
+reading the installer): zero `secrets.GH_PAT` references, zero `gh pr create`,
+`github_token: ${{ github.token }}` at line 32, `allowed_bots:
+"dispatch-jay-prod[bot]"` at line 40, and `pull-requests: write` correctly absent
+from `permissions:`.
+
+**Met:** AC 2, AC 3 (workflow half), AC 4. **Not met:**
+
+- **AC 1** — done by direct `POST`, not a card click. Still blocked by #45.
+- **AC 3 (secret half)** — `GH_PAT` survives. The route does not delete it (#44);
+  it is now referenced by **zero** of situation's four workflows, so it is inert,
+  but it is still a credential sitting in the repo. Needs `gh secret delete GH_PAT
+  -R jwolberg/situation`.
+- **AC 5** — idempotency not exercised; setup was run once, not twice.
+- **AC 6** — #4 not yet closed.
+
+Caveat on the token: it came from the keychain entry `DEPLOY.md` §2 documents
+(`dispatch-CLAUDE_CODE_OAUTH_TOKEN`), which may be the same vintage as the one it
+replaced (both 2026-06-12). If the next build fails on *Claude* auth rather than
+GitHub auth, that is why — re-run setup with a fresh `claude setup-token`.
+
+Issue #36 has not been rebuilt; the failed run predates the fix and nothing
+re-triggers it automatically. An `@claude` comment on the issue fires the
+`issue_comment` trigger.
 
 ## Watch for
 
